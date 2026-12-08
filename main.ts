@@ -34,7 +34,7 @@
 //
 // Deterministic: a fixed string, no input, no randomness, no network, no
 // clock. Running it twice writes byte-identical output.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const LINE =
   "By December 2027, autonomous AI agents will settle more on-chain transactions than all human crypto users combined.";
@@ -61,6 +61,12 @@ writeFileSync("/output/entry.txt", LINE, "utf8");
 const back = readFileSync("/output/entry.txt", "utf8");
 if (back !== LINE) {
   throw new Error("read-back mismatch on /output/entry.txt");
+}
+
+// Byte-length guard: the file on disk must occupy exactly the bytes of
+// the line — a silent encoding change (e.g. a stray BOM) must fail loudly.
+if (statSync("/output/entry.txt").size !== Buffer.byteLength(LINE, "utf8")) {
+  throw new Error("entry byte length mismatch on /output/entry.txt");
 }
 
 console.log(`wrote ${chars.length} chars to /output/entry.txt`);
